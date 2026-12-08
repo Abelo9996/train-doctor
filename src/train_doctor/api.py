@@ -334,6 +334,7 @@ def compare(
     pa = paired_analysis(b, c)
     for p, pr in zip(pa["pairs"], pairs, strict=True):
         p["pair"] = pr["baseline"]["index"]
+        p["loss_check"] = lossdiff.diff(pr["baseline"]["evidence"], pr["candidate"]["evidence"], loss_tol)
     ra = pa["ratio"]
     point, lo, hi = ra["point"], ra["low"], ra["high"]
     v = verdict(lo, hi, min_effect)
@@ -354,25 +355,26 @@ def compare(
     }
     result["verdict"] = v
 
-    # loss trajectories: first successful repeat of each arm, plus the baseline's own repeat-to-repeat difference
-    loss = lossdiff.diff(ok["baseline"][0]["evidence"], ok["candidate"][0]["evidence"], loss_tol)
-    if len(ok["baseline"]) >= 2:
-        floor = lossdiff.diff(ok["baseline"][0]["evidence"], ok["baseline"][1]["evidence"], loss_tol)
-        loss["baseline_self_diff"] = {k: floor.get(k) for k in ("status", "max_rel_diff", "mean_rel_diff", "final_rel_diff")}
+    # A timing stall discounts throughput evidence only. Its measured losses still count.
+    priority = {"identical": 0, "within tolerance": 1, "unavailable": 2, "outside tolerance": 3}
+    deciding_pair = max(pa["pairs"], key=lambda pair: priority[pair["loss_check"]["status"]])
+    loss = dict(deciding_pair["loss_check"], pair=deciding_pair["pair"], pairs_checked=len(pairs))
+    first, second = ok["baseline"][:2]
+    floor = lossdiff.diff(first["evidence"], second["evidence"], loss_tol)
+    loss["baseline_self_diff"] = {k: floor.get(k) for k in ("status", "max_rel_diff", "mean_rel_diff", "final_rel_diff")}
+    loss["baseline_self_diff"]["repeats"] = [first["index"], second["index"]]
     result["loss_check"] = loss
 
     wins = f"won {pa['wins']} of {pa['n_pairs']} pairs"
     if v == "faster" and loss["status"] in ("identical", "within tolerance"):
         decision = "keep"
-        reason = (
-            f"candidate is faster ({point:.2f}x, 95% interval {lo:.2f} to {hi:.2f}, {wins}) and the loss trajectory is {loss['status']}"
-        )
+        reason = f"candidate is faster ({point:.2f}x, 95% interval {lo:.2f} to {hi:.2f}, {wins}) and loss is {loss['status']} across {len(pairs)} measured pairs"
     elif v == "faster" and loss["status"] == "unavailable":
         decision = "inconclusive"
-        reason = f"candidate is faster ({point:.2f}x, {wins}) but no loss values were recorded, so training equivalence is unchecked"
+        reason = f"candidate is faster ({point:.2f}x, {wins}) but loss could not be compared for repeat {loss['pair']}: {loss['reason']}"
     elif v == "faster":
         decision = "reject"
-        reason = f"candidate is faster ({point:.2f}x) but the loss trajectory is outside the {loss_tol:.0%} tolerance (mean relative difference {loss['mean_rel_diff']:.1%})"
+        reason = f"candidate is faster ({point:.2f}x) but repeat {loss['pair']} exceeds the {loss_tol:.0%} loss tolerance (mean {loss['mean_rel_diff']:.1%}, final {loss['final_rel_diff']:.1%})"
     elif v == "slower":
         decision = "reject"
         reason = f"candidate is slower ({point:.2f}x, 95% interval {lo:.2f} to {hi:.2f}, {wins})"

@@ -248,7 +248,9 @@ for PyTorch:
   clear difference". The result also has the number of pairs the candidate won and an exact Wilcoxon
   signed-rank test. A progress line per run goes to stderr (MCP: a progress notification).
   The loss check aligns both loss curves on samples seen, smooths them, and requires the mean and final
-  relative difference to stay within a tolerance (default 5%). The decision is `keep` only when both pass.
+  relative difference to stay within a tolerance (default 5%) for every completed pair, including timing stalls.
+  A faster candidate is rejected if any pair exceeds tolerance. If a pair lacks comparable loss evidence
+  and the other pairs pass, the decision is inconclusive. Each pair’s loss status appears in the report.
 - **Reports**: every run directory gets `report.md` and `report.json` with the machine, versions,
   commands, file hashes, git commit, per-repeat numbers, findings, verdict and limits, plus the raw
   files (per-step events, resource samples, stdout and stderr, profiler output).
