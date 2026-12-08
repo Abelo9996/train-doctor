@@ -192,3 +192,20 @@ def test_missing_command_is_a_clear_error(tmp_path, capsys):
     assert not list((tmp_path / "runs").iterdir())
     assert main(["compare", "--out", out, "--baseline", "no-such-binary-xyz", "--candidate", "no-such-binary-xyz"]) == 2
     assert "command not found" in capsys.readouterr().err
+
+
+def test_sampler_keeps_root_when_children_are_denied(tmp_path, monkeypatch):
+    import os
+
+    import psutil
+
+    from train_doctor.runner import _Sampler
+
+    def denied(*args, **kwargs):
+        raise PermissionError("process enumeration denied")
+
+    monkeypatch.setattr(psutil.Process, "children", denied)
+    sampler = _Sampler(os.getpid(), tmp_path / "samples.jsonl", 0.1, 1)
+    procs, complete = sampler._tree()
+    assert [p.pid for p in procs] == [os.getpid()]
+    assert complete is False
