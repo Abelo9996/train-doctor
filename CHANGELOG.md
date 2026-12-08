@@ -2,6 +2,8 @@
 
 ## 0.2.1
 
+The comparison checks loss for every completed repeat. A changed loss on any repeat rejects a faster candidate, including when that repeat was set aside for noisy timing. Missing loss evidence makes the decision inconclusive unless a measured pair already exceeds tolerance.
+
 Resource sampling retains accessible processes when child enumeration is denied. JSON and Markdown reports identify partial process coverage.
 
 ## 0.2.0 (2026-10-24)

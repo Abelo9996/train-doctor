@@ -3,6 +3,9 @@
 import importlib.util
 import os
 import sys
+from pathlib import Path
+
+import pytest
 
 from train_doctor import api
 from train_doctor.runner import child_path, tool_env_bin
@@ -135,3 +138,43 @@ def test_compare_pairs_runs_sets_aside_a_stall_and_reports_progress(tmp_path, mo
     assert seen[-1][2].endswith("done") and "pair 5 of 5" in seen[-1][2]
     report = (tmp_path / "runs" / next((tmp_path / "runs").iterdir()).name / "report.md").read_text()
     assert "## Pairs" in report and "candidate run stalled, set aside" in report
+
+
+@pytest.mark.parametrize(
+    ("candidate_losses", "decision", "status", "repeat"),
+    [
+        ([1.0, 1.0, 9.0, 1.0, 1.0], "reject", "outside tolerance", 2),
+        ([1.0, 1.0, None, 1.0, 1.0], "inconclusive", "unavailable", 2),
+        ([1.0, None, 9.0, 1.0, 1.0], "reject", "outside tolerance", 2),
+        ([1.0, 1.02, 1.0, 1.0, 1.0], "keep", "within tolerance", 1),
+        ([1.0] * 5, "keep", "identical", 0),
+    ],
+)
+def test_loss_decision_covers_all_completed_pairs(tmp_path, monkeypatch, candidate_losses, decision, status, repeat):
+    def fake_run(cfg, run_dir, machine, kind, label=None):
+        index = int(run_dir.name.removeprefix("rep-"))
+        candidate = run_dir.parent.name == "candidate"
+        loss = candidate_losses[index] if candidate else 1.0
+        speed = 100.0
+        if candidate:
+            speed = 5.0 if index == 2 else 160.0
+        return {
+            "source": "hook",
+            "steps": {"end_reason": "window_complete"},
+            "throughput": {"samples_per_s": speed, "steps_per_s": speed},
+            "loss": [] if loss is None else [[i, loss] for i in range(8)],
+            "run": {"exit_code": 0},
+        }
+
+    monkeypatch.setattr(api, "_single_run", fake_run)
+    monkeypatch.setattr(api, "machine_info", lambda: {})
+    cmd = [sys.executable, "-c", "pass"]
+    result = api.compare(cmd, cmd, repeats=5, warmup_runs=0, out_dir=tmp_path)
+    assert result["verdict"] == "faster"
+    assert result["decision"] == decision
+    assert result["loss_check"]["status"] == status
+    assert result["loss_check"]["pair"] == repeat
+    assert result["pairs"][2]["excluded"]
+    assert result["pairs"][repeat]["loss_check"]["status"] == status
+    report = (Path(result["root"]) / "report.md").read_text()
+    assert f"Details for repeat {repeat}" in report
