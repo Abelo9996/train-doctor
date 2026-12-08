@@ -163,6 +163,8 @@ def render_profile(ev: dict, findings: list[dict], d: Path) -> str:
         L.append(
             f"- Peak RSS: largest process {_mib(res.get('max_proc_rss_peak'))}, whole tree {_mib(res.get('tree_rss_peak'))} (shared pages counted per process)"
         )
+        if res.get("partial_process_tree_samples"):
+            L.append(f"- Process coverage: {res['partial_process_tree_samples']} samples could only measure accessible processes.")
         g = res.get("gpu")
         if g:
             L.append(

@@ -248,6 +248,7 @@ def resource_summary(run_dir: Path, wall_start: float | None, wall_end: float | 
     out: dict = {
         "scope": scope,
         "n_samples": len(inwin),
+        "partial_process_tree_samples": sum(s.get("process_tree_complete") is False for s in inwin),
         "proc_cpu_pct_mean": mean(cpu),
         "proc_cpu_pct_p90": quantile(cpu, 0.9),
         "cores_logical": cores,

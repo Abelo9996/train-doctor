@@ -71,24 +71,32 @@ class _Sampler(threading.Thread):
         self.procs: dict[int, psutil.Process] = {}
         self.backend = gpu_backend()
 
-    def _tree(self) -> list[psutil.Process]:
+    def _tree(self) -> tuple[list[psutil.Process], bool]:
         try:
             root = psutil.Process(self.pid)
+        except (psutil.Error, PermissionError):
+            return [], False
+        complete = True
+        try:
             procs = [root, *root.children(recursive=True)]
-        except psutil.Error:
-            return []
+        except (psutil.AccessDenied, PermissionError):
+            procs = [root]
+            complete = False
+        except psutil.NoSuchProcess:
+            return [], False
         live = []
         for p in procs:
             known = self.procs.get(p.pid)
             if known is None:
                 try:
                     p.cpu_percent(None)  # prime
-                except psutil.Error:
+                except (psutil.Error, PermissionError):
+                    complete = False
                     continue
                 self.procs[p.pid] = p
                 known = p
             live.append(known)
-        return live
+        return live, complete
 
     def run(self) -> None:
         psutil.cpu_percent(None)
@@ -100,11 +108,13 @@ class _Sampler(threading.Thread):
                 rss = 0
                 rss_max = 0
                 n = 0
-                for p in self._tree():
+                procs, complete = self._tree()
+                for p in procs:
                     try:
                         cpu += p.cpu_percent(None)
                         r = p.memory_info().rss
-                    except psutil.Error:
+                    except (psutil.Error, PermissionError):
+                        complete = False
                         continue
                     rss += r
                     rss_max = max(rss_max, r)
@@ -113,6 +123,7 @@ class _Sampler(threading.Thread):
                     "wall": t,
                     "proc_cpu_pct": cpu,
                     "procs": n,
+                    "process_tree_complete": complete,
                     "tree_rss": rss,
                     "max_proc_rss": rss_max,
                     "sys_cpu_pct": psutil.cpu_percent(None),
