@@ -269,12 +269,15 @@ def render_compare(r: dict) -> str:
                 f"With the stalled pairs included, the median pair ratio would be {al['point']:.3f}x and the interval {al['low']:.3f} to {al['high']:.3f}.\n"
             )
         L.append("## Pairs\n")
-        L.append(f"| Pair | Baseline {unit} | Candidate {unit} | Ratio | Stall |\n|---:|---:|---:|---:|---|")
+        L.append(f"| Pair | Baseline {unit} | Candidate {unit} | Ratio | Loss | Stall |\n|---:|---:|---:|---:|---|---|")
         for pr in r["pairs"]:
             stall = ", ".join(pr.get("stalled") or []) or ""
             if stall:
                 stall += " run stalled, " + ("set aside" if pr.get("excluded") else "kept (too many stalls to set aside)")
-            L.append(f"| {pr['pair']} | {_fmt(pr['baseline'], 2)} | {_fmt(pr['candidate'], 2)} | {pr['ratio']:.3f} | {stall} |")
+            pair_loss = (pr.get("loss_check") or {}).get("status", "-")
+            L.append(
+                f"| {pr['pair']} | {_fmt(pr['baseline'], 2)} | {_fmt(pr['candidate'], 2)} | {pr['ratio']:.3f} | {pair_loss} | {stall} |"
+            )
         L.append("")
     elif r.get("ratio"):  # compare.json written by 0.1.1 or earlier: unpaired ratio of medians
         ra = r["ratio"]
@@ -285,6 +288,8 @@ def render_compare(r: dict) -> str:
     lc = r.get("loss_check")
     if lc:
         L.append("## Loss check\n")
+        if "pair" in lc:
+            L.append(f"Checked {lc['pairs_checked']} completed pairs. Details for repeat {lc['pair']} ({lc['status']}).\n")
         if lc.get("status") == "unavailable":
             L.append(f"Unavailable: {lc.get('reason')}.\n")
         else:
@@ -301,8 +306,9 @@ def render_compare(r: dict) -> str:
             )
             sd = lc.get("baseline_self_diff")
             if sd:
+                first, second = sd.get("repeats", [0, 1])
                 L.append(
-                    f"- For reference, baseline repeat 0 vs repeat 1: {sd.get('status')}, mean relative difference {_pct(sd.get('mean_rel_diff'))}."
+                    f"- For reference, baseline repeat {first} vs repeat {second}: {sd.get('status')}, mean relative difference {_pct(sd.get('mean_rel_diff'))}."
                 )
             L.append("")
     L.append("## Per-repeat numbers (in run order)\n")
