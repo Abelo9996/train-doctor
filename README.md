@@ -1,6 +1,6 @@
 # train-doctor
 
-Find out why your training run is slow, fix it, and prove the speedup, in one command.
+Find the slow part of a training run, try a fix, and check whether it saves time while keeping loss within tolerance.
 
 ```bash
 uvx train-doctor fix -- python train.py            # profile, try the fixes, prove the winner
@@ -31,7 +31,7 @@ and safe:
 | Change | Applied by `fix` | Notes |
 |---|---|---|
 | DataLoader `num_workers` | yes | Loss-neutral: with `persistent_workers=False` the shuffle RNG advances as single-process. |
-| `pin_memory`, cuDNN autotuning | yes, on CUDA | NVIDIA paths are untested on the author's hardware (Apple M4 / MPS and CPU). |
+| `pin_memory`, cuDNN autotuning | yes, on CUDA | These paths still need verification on NVIDIA hardware. |
 | `persistent_workers` | suggested | Avoids re-spawning workers per epoch but changes the per-epoch shuffle order. |
 | mixed precision, `torch.compile`, device move, removing per-step `.item()`/sync points | suggested, or with `--agent` | Need a source change. `fix --agent claude` (or `codex`) asks that agent CLI to make one at a time and proves each with a compare; batch size is left as a suggestion because it changes the effective training. |
 
