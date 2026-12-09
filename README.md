@@ -247,7 +247,8 @@ for PyTorch:
   interval is above 1 + min-effect (default 2%), "slower" if it's below 1 - min-effect, otherwise "no
   clear difference". The result also has the number of pairs the candidate won and an exact Wilcoxon
   signed-rank test. A progress line per run goes to stderr (MCP: a progress notification).
-  The loss check aligns both loss curves on samples seen, smooths them, and requires the mean and final
+  The loss check aligns both curves on cumulative samples when available for both runs. Otherwise it uses the recorded training steps.
+  Disjoint logging windows leave the loss comparison unavailable. For overlapping windows it smooths the curves and requires the mean and final
   relative difference to stay within a tolerance (default 5%) for every completed pair, including timing stalls.
   A faster candidate is rejected if any pair exceeds tolerance. If a pair lacks comparable loss evidence
   and the other pairs pass, the decision is inconclusive. Each pair’s loss status appears in the report.

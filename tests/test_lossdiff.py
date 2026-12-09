@@ -36,3 +36,15 @@ def test_alignment_on_samples_for_batch_size_change():
 
 def test_missing_loss_is_unavailable():
     assert diff({"loss": []}, ev([1.0, 0.9]), 0.05)["status"] == "unavailable"
+
+
+def test_sparse_steps_survive_fallback_when_one_run_has_samples():
+    early = {"loss": [[1, 1.0], [4, 0.9], [7, 0.8]], "samples_by_step": [32] * 25}
+    late = {"loss": [[18, 1.0], [21, 0.9], [24, 0.8]]}
+    for base, candidate in [(early, late), (late, early)]:
+        check = diff(base, candidate, 0.05)
+        assert check["axis"] == "step"
+        assert check["status"] == "unavailable"
+    matched = diff(early, {"loss": early["loss"]}, 0.05)
+    assert matched["axis"] == "step"
+    assert matched["status"] == "identical"
