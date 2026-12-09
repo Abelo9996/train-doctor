@@ -20,13 +20,13 @@ SMOOTH = 5
 FINAL = 10  # points averaged for the end-of-window comparison
 
 
-def trajectory(ev: dict) -> tuple[list[float], list[float], str]:
+def trajectory(ev: dict, *, use_samples: bool = True) -> tuple[list[float], list[float], str]:
     """(x, loss, axis) for one run's evidence."""
     loss = ev.get("loss") or []
     if not loss:
         return [], [], "none"
     by_step = ev.get("samples_by_step") or []
-    if by_step and all(s is not None for s in by_step):
+    if use_samples and by_step and all(s is not None for s in by_step):
         cum = []
         acc = 0
         for s in by_step:
@@ -67,7 +67,8 @@ def diff(base_ev: dict, cand_ev: dict, tol: float, max_steps: int | None = None)
         return {"status": "unavailable", "reason": "a run recorded no loss values", "tol": tol}
     axis = "samples" if bax == cax == "samples" else "step"
     if axis == "step" and (bax != cax):
-        bx, cx = [float(i + 1) for i in range(len(by))], [float(i + 1) for i in range(len(cy))]
+        bx, by, _ = trajectory(base_ev, use_samples=False)
+        cx, cy, _ = trajectory(cand_ev, use_samples=False)
     if max_steps:
         bx, by = bx[:max_steps], by[:max_steps]
         cx, cy = cx[:max_steps], cy[:max_steps]
