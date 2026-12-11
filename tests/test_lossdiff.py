@@ -48,3 +48,39 @@ def test_sparse_steps_survive_fallback_when_one_run_has_samples():
     matched = diff(early, {"loss": early["loss"]}, 0.05)
     assert matched["axis"] == "step"
     assert matched["status"] == "identical"
+
+
+def test_short_spike_is_visible_even_after_loss_recovers():
+    baseline = [1.0] * 60
+    candidate = baseline.copy()
+    candidate[30] = 2.0
+    same = diff(ev(baseline), ev(baseline), 0.05)
+    recovered = diff(ev(baseline), ev(candidate), 0.05)
+    assert same["status"] == "identical" and same["max_rel_diff"] == 0
+    assert recovered["status"] == "within tolerance"
+    assert recovered["mean_rel_diff"] < 0.02
+    assert recovered["max_rel_diff"] > 0.19
+    assert recovered["final_rel_diff"] == 0
+
+
+def test_compare_prints_peak_difference_without_changing_the_verdict(tmp_path, monkeypatch, capsys):
+    from train_doctor import api
+    from train_doctor.cli import main
+
+    losses = [1.0] * 60
+    spiked = losses.copy()
+    spiked[30] = 2.0
+    result = diff(ev(losses), ev(spiked), 0.05)
+    monkeypatch.setattr(
+        api,
+        "compare",
+        lambda *args, **kwargs: {
+            "decision": "no proven win",
+            "root": str(tmp_path),
+            "loss_check": result,
+        },
+    )
+    main(["compare", "--baseline", "python original.py", "--candidate", "python candidate.py"])
+    stdout = capsys.readouterr().out
+    assert "loss check: within tolerance" in stdout
+    assert "largest smoothed point difference: 20.00%" in stdout
