@@ -214,3 +214,20 @@ def test_invalid_timeout_exits_before_starting_training(tmp_path, capsys, timeou
         assert main([action, "--timeout", timeout, "--out", str(out), *command]) == 2
         assert "timeout must be finite and greater than zero" in capsys.readouterr().err
         assert not out.exists()
+
+
+@pytest.mark.parametrize(("flag", "value", "message"), [
+    ("--warmup-runs", "-1", "warmup runs must be non-negative"),
+    ("--repeats", "1", "repeats must be at least 2"),
+])
+def test_invalid_pair_counts_exit_before_starting_training(tmp_path, capsys, flag, value, message):
+    from train_doctor.cli import main
+
+    out = tmp_path / "runs"
+    for action, command in (
+        ("compare", ["--baseline", "invalid-command", "--candidate", "invalid-command"]),
+        ("fix", ["--", "invalid-command"]),
+    ):
+        assert main([action, flag, value, "--out", str(out), *command]) == 2
+        assert message in capsys.readouterr().err
+        assert not out.exists()

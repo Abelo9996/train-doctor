@@ -262,6 +262,7 @@ def fix(
     """
     api.validate_timeout(timeout)
     api.validate_comparison_thresholds(loss_tol, min_effect)
+    api.validate_comparison_repeats(repeats, warmup_runs)
     argv = api.as_argv(command)
 
     def say(msg: str) -> None:
