@@ -9,6 +9,7 @@ finished run directory.
 from __future__ import annotations
 
 import datetime as _dt
+import math
 import random
 import shlex
 import shutil
@@ -182,6 +183,13 @@ def _usable(ev: dict) -> str | None:
     return None
 
 
+def validate_comparison_thresholds(loss_tol: float, min_effect: float) -> None:
+    """Reject invalid thresholds before starting any training commands."""
+    for option, value in (("loss tolerance", loss_tol), ("minimum effect", min_effect)):
+        if not math.isfinite(value) or value < 0:
+            raise ValueError(f"{option} must be finite and non-negative")
+
+
 def compare(
     baseline: str | list[str],
     candidate: str | list[str],
@@ -212,6 +220,7 @@ def compare(
     bootstrap interval, with stalled pairs set aside and reported (see ``stats.paired_analysis``).
     ``progress(done, total, message)`` is called after every run.
     """
+    validate_comparison_thresholds(loss_tol, min_effect)
     if repeats < 2:
         raise ValueError("repeats must be at least 2 to estimate spread")
     arms = {"baseline": as_argv(baseline), "candidate": as_argv(candidate)}
