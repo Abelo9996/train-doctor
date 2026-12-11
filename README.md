@@ -2,14 +2,13 @@
 
 Training profiler for Python. Find the slow step, test a reversible fix, and check that time improves while loss stays within tolerance.
 
-![train-doctor fix on examples/fix_targets/mnist_cnn: 2.16x faster, loss unchanged](https://raw.githubusercontent.com/Abelo9996/train-doctor/main/examples/fix_targets/mnist_cnn/mnist_cnn.card.png)
+[![PyTorch MNIST RNN: train-doctor kept a DataLoader change with 1.30x throughput and identical loss](examples/external_fix_targets/mnist_rnn.card.png)](examples/external_fix_targets/mnist_rnn_plain_fix.md)
 
 ```bash
-uvx train-doctor fix -- python train.py            # profile, try the fixes, prove the winner
-uvx train-doctor profile -- python train.py        # or just: where does step time go?
-uvx train-doctor compare --baseline "python train.py" --candidate "python train_fixed.py"  # did a change help?
-uvx train-doctor setup --agent claude              # give your coding agent the MCP tools
+uvx train-doctor fix -- python train.py
 ```
+
+On the upstream [PyTorch MNIST RNN](https://github.com/pytorch/examples/tree/main/mnist_rnn), the candidate improved throughput in [5 of 5 paired runs](examples/external_fix_targets/mnist_rnn_plain_fix.md) with identical loss (single machine).
 
 `fix` profiles the command, turns the top findings into the changes it can apply on its own, measures
 each one against the original with a paired, noise-aware benchmark, keeps only the clear winners, checks
