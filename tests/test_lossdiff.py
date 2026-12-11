@@ -98,6 +98,24 @@ def test_compare_prints_peak_difference_without_changing_the_verdict(tmp_path, m
     assert "Largest smoothed point difference" not in render_compare(report)
 
 
+def test_compare_prints_why_the_loss_evidence_is_unavailable(tmp_path, capsys, monkeypatch):
+    from train_doctor import api
+    from train_doctor.cli import main
+
+    result = diff(ev([1.0, 0.9]), ev([1.0, float("nan")]), 0.05)
+    monkeypatch.setattr(
+        api,
+        "compare",
+        lambda *args, **kwargs: {
+            "decision": "inconclusive",
+            "root": str(tmp_path),
+            "loss_check": dict(result, pair=3),
+        },
+    )
+    main(["compare", "--baseline", "python original.py", "--candidate", "python candidate.py"])
+    assert "loss evidence in pair 3: the candidate run recorded a non-finite loss" in capsys.readouterr().out
+
+
 def test_non_finite_loss_cannot_produce_a_tolerance_result():
     for bad_value in (float("nan"), float("inf"), float("-inf")):
         clean = ev([1.0, 0.9, 0.8])
