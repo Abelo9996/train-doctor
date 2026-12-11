@@ -103,6 +103,7 @@ def profile(
     echo: bool = False,
     label: str | None = None,
 ) -> dict:
+    validate_timeout(timeout)
     argv = as_argv(cmd)
     run_dir = new_run_dir(out_dir, "profile", label)
     cfg = RunConfig(
@@ -183,6 +184,11 @@ def _usable(ev: dict) -> str | None:
     return None
 
 
+def validate_timeout(timeout: float) -> None:
+    if not math.isfinite(timeout) or timeout <= 0:
+        raise ValueError("timeout must be finite and greater than zero")
+
+
 def validate_comparison_thresholds(loss_tol: float, min_effect: float) -> None:
     """Reject invalid thresholds before starting any training commands."""
     for option, value in (("loss tolerance", loss_tol), ("minimum effect", min_effect)):
@@ -220,6 +226,7 @@ def compare(
     bootstrap interval, with stalled pairs set aside and reported (see ``stats.paired_analysis``).
     ``progress(done, total, message)`` is called after every run.
     """
+    validate_timeout(timeout)
     validate_comparison_thresholds(loss_tol, min_effect)
     if repeats < 2:
         raise ValueError("repeats must be at least 2 to estimate spread")
