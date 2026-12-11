@@ -199,3 +199,18 @@ def test_invalid_comparison_threshold_exits_before_running(tmp_path, capsys, opt
         assert main([action, option, value, "--out", str(out), *command]) == 2
         assert f"{message} must be finite and non-negative" in capsys.readouterr().err
         assert not out.exists()
+
+
+@pytest.mark.parametrize("timeout", ["0", "-1", "nan", "inf"])
+def test_invalid_timeout_exits_before_starting_training(tmp_path, capsys, timeout):
+    from train_doctor.cli import main
+
+    out = tmp_path / "runs"
+    for action, command in (
+        ("profile", ["--", "invalid-command"]),
+        ("compare", ["--baseline", "invalid-command", "--candidate", "invalid-command"]),
+        ("fix", ["--", "invalid-command"]),
+    ):
+        assert main([action, "--timeout", timeout, "--out", str(out), *command]) == 2
+        assert "timeout must be finite and greater than zero" in capsys.readouterr().err
+        assert not out.exists()

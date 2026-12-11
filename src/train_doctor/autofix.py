@@ -260,6 +260,7 @@ def fix(
     change at a time in a scratch copy, each proven with ``compare``. Without ``yes`` this only prints
     the plan and cost and spends nothing.
     """
+    api.validate_timeout(timeout)
     api.validate_comparison_thresholds(loss_tol, min_effect)
     argv = api.as_argv(command)
 
