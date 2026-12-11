@@ -375,8 +375,10 @@ def _dispatch(args: argparse.Namespace) -> int:
                     + (f" (mean rel diff {lc['mean_rel_diff'] * 100:.2f}%, tol {lc['tol'] * 100:.0f}%)" if "mean_rel_diff" in lc else "")
                 )
             if lc.get("max_rel_diff") is not None:
+                pair = f" in pair {lc['pair']}" if lc.get("pair") is not None else ""
                 print(
-                    f"  largest smoothed point difference: {lc['max_rel_diff']:.2%} (tolerance applies to the curve mean and final window)"
+                    f"  largest smoothed point difference{pair}: {lc['max_rel_diff']:.2%} "
+                    "(tolerance applies to the curve mean and final window)"
                 )
             for e in res.get("errors") or []:
                 print(f"error: {e}")
