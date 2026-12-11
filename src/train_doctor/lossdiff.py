@@ -14,6 +14,8 @@ decide the check:
 
 from __future__ import annotations
 
+from math import isfinite
+
 from train_doctor.stats import mean, moving_average
 
 SMOOTH = 5
@@ -72,6 +74,14 @@ def diff(base_ev: dict, cand_ev: dict, tol: float, max_steps: int | None = None)
     if max_steps:
         bx, by = bx[:max_steps], by[:max_steps]
         cx, cy = cx[:max_steps], cy[:max_steps]
+    for arm, values in (("baseline", by), ("candidate", cy)):
+        if not all(isfinite(value) for value in values):
+            return {
+                "status": "unavailable",
+                "reason": f"the {arm} run recorded a non-finite loss",
+                "tol": tol,
+                "axis": axis,
+            }
     bs = moving_average(by, SMOOTH)
     cs = moving_average(cy, SMOOTH)
     lo = max(bx[0], cx[0])
