@@ -196,6 +196,13 @@ def validate_comparison_thresholds(loss_tol: float, min_effect: float) -> None:
             raise ValueError(f"{option} must be finite and non-negative")
 
 
+def validate_comparison_repeats(repeats: int, warmup_runs: int) -> None:
+    if repeats < 2:
+        raise ValueError("repeats must be at least 2 to estimate spread")
+    if warmup_runs < 0:
+        raise ValueError("warmup runs must be non-negative")
+
+
 def compare(
     baseline: str | list[str],
     candidate: str | list[str],
@@ -228,8 +235,7 @@ def compare(
     """
     validate_timeout(timeout)
     validate_comparison_thresholds(loss_tol, min_effect)
-    if repeats < 2:
-        raise ValueError("repeats must be at least 2 to estimate spread")
+    validate_comparison_repeats(repeats, warmup_runs)
     arms = {"baseline": as_argv(baseline), "candidate": as_argv(candidate)}
     for arm, argv in arms.items():
         if not argv or resolve_executable(argv, cwd) is None:
