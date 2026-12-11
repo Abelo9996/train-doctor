@@ -178,3 +178,24 @@ def test_loss_decision_covers_all_completed_pairs(tmp_path, monkeypatch, candida
     assert result["pairs"][repeat]["loss_check"]["status"] == status
     report = (Path(result["root"]) / "report.md").read_text()
     assert f"Details for repeat {repeat}" in report
+
+
+@pytest.mark.parametrize(
+    ("option", "value", "message"),
+    [
+        ("--loss-tol", "inf", "loss tolerance"),
+        ("--min-effect", "nan", "minimum effect"),
+        ("--min-effect", "-0.1", "minimum effect"),
+    ],
+)
+def test_invalid_comparison_threshold_exits_before_running(tmp_path, capsys, option, value, message):
+    from train_doctor.cli import main
+
+    out = tmp_path / "runs"
+    for action, command in (
+        ("compare", ["--baseline", "invalid-command", "--candidate", "invalid-command"]),
+        ("fix", ["--", "invalid-command"]),
+    ):
+        assert main([action, option, value, "--out", str(out), *command]) == 2
+        assert f"{message} must be finite and non-negative" in capsys.readouterr().err
+        assert not out.exists()
