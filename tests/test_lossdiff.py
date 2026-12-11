@@ -71,9 +71,15 @@ def test_compare_prints_peak_difference_without_changing_the_verdict(tmp_path, m
     spiked = losses.copy()
     spiked[30] = 2.0
     result = diff(ev(losses), ev(spiked), 0.05)
-    monkeypatch.setattr(api, "compare", lambda *args, **kwargs: {
-        "decision": "no proven win", "root": str(tmp_path), "loss_check": result,
-    })
+    monkeypatch.setattr(
+        api,
+        "compare",
+        lambda *args, **kwargs: {
+            "decision": "no proven win",
+            "root": str(tmp_path),
+            "loss_check": result,
+        },
+    )
     main(["compare", "--baseline", "python original.py", "--candidate", "python candidate.py"])
     stdout = capsys.readouterr().out
     assert "loss check: within tolerance" in stdout

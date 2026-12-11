@@ -376,8 +376,7 @@ def _dispatch(args: argparse.Namespace) -> int:
                 )
             if lc.get("max_rel_diff") is not None:
                 print(
-                    f"  largest smoothed point difference: {lc['max_rel_diff']:.2%} "
-                    "(tolerance applies to the curve mean and final window)"
+                    f"  largest smoothed point difference: {lc['max_rel_diff']:.2%} (tolerance applies to the curve mean and final window)"
                 )
             for e in res.get("errors") or []:
                 print(f"error: {e}")
