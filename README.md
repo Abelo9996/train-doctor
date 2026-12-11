@@ -1,6 +1,8 @@
 # train-doctor
 
-Find the slow part of a training run, try a fix, and check whether it saves time while keeping loss within tolerance.
+Training profiler for Python. Find the slow step, test a reversible fix, and check that time improves while loss stays within tolerance.
+
+![train-doctor fix on examples/fix_targets/mnist_cnn: 2.16x faster, loss unchanged](https://raw.githubusercontent.com/Abelo9996/train-doctor/main/examples/fix_targets/mnist_cnn/mnist_cnn.card.png)
 
 ```bash
 uvx train-doctor fix -- python train.py            # profile, try the fixes, prove the winner
@@ -61,7 +63,6 @@ test, written with no knowledge of this tool; full reports in
 **A synthetic script written for this project** ([examples/fix_targets/mnist_cnn](examples/fix_targets/mnist_cnn)),
 a small MNIST-style CNN whose dataset generates and blurs each image in `__getitem__` with `num_workers=0`:
 
-![train-doctor fix on examples/fix_targets/mnist_cnn: 2.16x faster, loss unchanged](https://raw.githubusercontent.com/Abelo9996/train-doctor/main/examples/fix_targets/mnist_cnn/mnist_cnn.card.png)
 
 ```text
 $ train-doctor fix -- .venv/bin/python examples/fix_targets/mnist_cnn/train.py
