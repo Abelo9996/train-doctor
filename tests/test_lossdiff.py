@@ -77,10 +77,10 @@ def test_compare_prints_peak_difference_without_changing_the_verdict(tmp_path, m
         lambda *args, **kwargs: {
             "decision": "no proven win",
             "root": str(tmp_path),
-            "loss_check": result,
+            "loss_check": dict(result, pair=2),
         },
     )
     main(["compare", "--baseline", "python original.py", "--candidate", "python candidate.py"])
     stdout = capsys.readouterr().out
     assert "loss check: within tolerance" in stdout
-    assert "largest smoothed point difference: 20.00%" in stdout
+    assert "largest smoothed point difference in pair 2: 20.00%" in stdout

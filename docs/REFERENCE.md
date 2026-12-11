@@ -168,7 +168,7 @@ for PyTorch:
   Disjoint logging windows leave the loss comparison unavailable. For overlapping windows it smooths the curves and requires the mean and final
   relative difference to stay within a tolerance (default 5%) for every completed pair, including timing stalls.
   A faster candidate is rejected if any pair exceeds tolerance. If a pair lacks comparable loss evidence
-  and the other pairs pass, the decision is inconclusive. Each pair’s loss status appears in the report.
+  and the other pairs pass, the decision is inconclusive. Each pair’s loss status appears in the report. The terminal names the pair beside its largest smoothed point difference. Compare that pair with the others before treating the displayed peak as typical.
 - **Reports**: every run directory gets `report.md` and `report.json` with the machine, versions,
   commands, file hashes, git commit, per-repeat numbers, findings, verdict and limits, plus the raw
   files (per-step events, resource samples, stdout and stderr, profiler output).
