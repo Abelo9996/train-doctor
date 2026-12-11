@@ -297,13 +297,15 @@ def render_compare(r: dict) -> str:
                 f"Status: **{lc['status']}**. Tolerance {lc['tol']:.0%} on both numbers below; curves smoothed over {lc.get('smoothing')} points "
                 f"and aligned on {lc.get('axis')} ({lc.get('points')} common points).\n"
             )
-            L.append(
-                f"- Curve-level mean relative difference: {_pct(lc.get('mean_rel_diff'))} (largest single point {_pct(lc.get('max_rel_diff'))})."
-            )
+            L.append(f"- Curve-level mean relative difference: {_pct(lc.get('mean_rel_diff'))}.")
             L.append(
                 f"- Last {lc.get('final_points', 10)} points: baseline {lc.get('baseline_final', 0):.4f}, candidate {lc.get('candidate_final', 0):.4f}, "
                 f"relative difference {_pct(lc.get('final_rel_diff'))}."
             )
+            if lc.get("max_rel_diff") is not None:
+                L.append(
+                    f"- Largest smoothed point difference: {_pct(lc['max_rel_diff'])}. The tolerance verdict uses the mean and final differences."
+                )
             sd = lc.get("baseline_self_diff")
             if sd:
                 first, second = sd.get("repeats", [0, 1])

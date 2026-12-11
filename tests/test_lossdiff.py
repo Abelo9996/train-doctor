@@ -84,3 +84,15 @@ def test_compare_prints_peak_difference_without_changing_the_verdict(tmp_path, m
     stdout = capsys.readouterr().out
     assert "loss check: within tolerance" in stdout
     assert "largest smoothed point difference in pair 2: 20.00%" in stdout
+
+    from train_doctor.report import render_compare
+
+    report = {
+        "commands": {"baseline": ["python", "original.py"], "candidate": ["python", "candidate.py"]},
+        "loss_check": dict(result, pair=2, pairs_checked=4),
+    }
+    markdown = render_compare(report)
+    assert "Largest smoothed point difference: 20.0%" in markdown
+    assert "tolerance verdict uses the mean and final differences" in markdown
+    del report["loss_check"]["max_rel_diff"]
+    assert "Largest smoothed point difference" not in render_compare(report)
