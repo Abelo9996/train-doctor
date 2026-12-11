@@ -1,0 +1,17 @@
+name: "Report an unexpected training result"
+description: "Share a minimal training command, baseline and candidate measurements, and loss tolerance."
+body:
+  - type: textarea
+    id: reproduction
+    attributes:
+      label: Input and steps
+      description: "Share a minimal training command, baseline and candidate measurements, and loss tolerance."
+    validations:
+      required: true
+  - type: textarea
+    id: outcome
+    attributes:
+      label: Expected and observed result
+      description: Include the project version or commit you used.
+    validations:
+      required: true
