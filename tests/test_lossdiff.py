@@ -96,3 +96,16 @@ def test_compare_prints_peak_difference_without_changing_the_verdict(tmp_path, m
     assert "tolerance verdict uses the mean and final differences" in markdown
     del report["loss_check"]["max_rel_diff"]
     assert "Largest smoothed point difference" not in render_compare(report)
+
+
+def test_non_finite_loss_cannot_produce_a_tolerance_result():
+    for bad_value in (float("nan"), float("inf"), float("-inf")):
+        clean = ev([1.0, 0.9, 0.8])
+        bad = ev([1.0, bad_value, 0.8])
+        baseline = diff(bad, clean, 0.05)
+        assert baseline["status"] == "unavailable"
+        assert baseline["reason"] == "the baseline run recorded a non-finite loss"
+        candidate = diff(clean, bad, 0.05)
+        assert candidate["status"] == "unavailable"
+        assert candidate["reason"] == "the candidate run recorded a non-finite loss"
+        assert "mean_rel_diff" not in candidate
